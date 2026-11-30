@@ -1,0 +1,123 @@
+# ====================================
+# Elasticsearch OpenFGA Plugin Configuration
+# ====================================
+
+# Required Settings
+# ------------------
+
+# OpenFGA server URL
+openfga.server.url: "http://localhost:8080"
+
+# OpenFGA store ID (get this from your OpenFGA server)
+openfga.server.store_id: "01HXYZ1234ABCD"
+
+
+# Authorization Settings
+# ----------------------
+
+# Object type in your OpenFGA model (default: "document")
+openfga.authorization.object_type: "document"
+
+# Relation to check (default: "viewer")
+openfga.authorization.relation: "viewer"
+
+# HTTP header containing user ID (default: "X-User-ID")
+openfga.authorization.user_header: "X-User-ID"
+
+# Document field containing resource ID (default: "resource_id")
+# Supports dot notation for nested fields: "metadata.resource_id"
+openfga.authorization.resource_field: "resource_id"
+
+# Policy for documents without resource ID (default: "DENY")
+# Options:
+#   - DENY: Block documents without resource ID (secure default)
+#   - ALLOW: Allow documents without resource ID
+#   - USE_DOCUMENT_ID: Use Elasticsearch document ID as resource ID
+openfga.authorization.missing_resource_policy: "DENY"
+
+
+# Security Settings
+# -----------------
+
+# API token for OpenFGA authentication (optional, for secured OpenFGA instances)
+# openfga.server.api_token: "your-secret-token-here"
+
+# Note: The plugin is always fail-closed. When OpenFGA is unavailable,
+# all documents are denied. There is no fail-open mode.
+
+
+# Performance Settings
+# --------------------
+
+# Maximum documents per batch request (default: 50, max: 100)
+openfga.batch.max_size: 50
+
+# Maximum parallel batch requests (default: 10, max: 50)
+openfga.batch.max_parallel: 10
+
+# Connection timeout in milliseconds (default: 5000, max: 60000)
+openfga.server.timeout_ms: 5000
+
+
+# Index Filtering
+# ---------------
+
+# Skip authorization for these index patterns (blacklist)
+# Useful for system indices and public data
+openfga.indices.blacklist:
+  - ".kibana*"          # Kibana system indices
+  - ".elastic*"         # Elasticsearch system indices
+  - ".security*"        # Security indices
+  - ".monitoring*"      # Monitoring indices
+  - "logs-public-*"     # Public logs
+  - "metrics-*"         # Metrics (typically public)
+
+# Require authorization ONLY for these patterns (whitelist)
+# If empty, all indices (except blacklisted) require authorization
+# openfga.indices.whitelist:
+#   - "documents-*"
+#   - "files-*"
+#   - "private-*"
+
+
+# Circuit Breaker
+# ---------------
+
+# Number of consecutive failures before opening circuit (default: 5)
+openfga.circuit_breaker.failure_threshold: 5
+
+# Time to wait before attempting to close circuit, in ms (default: 60000 = 1 minute)
+openfga.circuit_breaker.reset_timeout_ms: 60000
+
+
+# Runtime Control
+# ---------------
+
+# Enable/disable the plugin (default: true)
+# Set to false to disable without uninstalling
+openfga.enabled: true
+
+
+# ====================================
+# Example Configurations
+# ====================================
+
+# High Security Configuration
+# ---------------------------
+# openfga.authorization.missing_resource_policy: "DENY"
+# openfga.indices.whitelist:
+#   - "sensitive-*"
+
+# High Availability Configuration
+# --------------------------------
+# openfga.batch.max_parallel: 20
+# openfga.circuit_breaker.failure_threshold: 10
+# openfga.indices.blacklist:
+#   - ".kibana*"
+#   - "public-*"
+
+# Development Configuration
+# --------------------------
+# openfga.server.url: "http://localhost:8080"
+# openfga.authorization.missing_resource_policy: "ALLOW"
+# openfga.enabled: true

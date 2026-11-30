@@ -1,0 +1,83 @@
+plugins {
+    id 'java'
+    id 'idea'
+}
+
+group = 'net.j.elasticsearch'
+version = '1.0.0'
+
+// Target Java 21 for Elasticsearch 9.x compatibility
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+
+repositories {
+    mavenCentral()
+}
+
+ext {
+    elasticsearchVersion = '9.0.1'
+    junitVersion = '5.10.1'
+    mockitoVersion = '5.8.0'
+    testcontainersVersion = '1.19.3'
+}
+
+dependencies {
+    // Elasticsearch dependencies
+    compileOnly "org.elasticsearch:elasticsearch:${elasticsearchVersion}"
+    compileOnly "org.elasticsearch.plugin:elasticsearch-plugin-api:${elasticsearchVersion}"
+
+    // OpenFGA SDK
+    implementation 'dev.openfga:openfga-sdk:0.9.5'
+
+    // Testing
+    testImplementation "org.junit.jupiter:junit-jupiter-api:${junitVersion}"
+    testImplementation "org.junit.jupiter:junit-jupiter-engine:${junitVersion}"
+    testImplementation "org.junit.jupiter:junit-jupiter-params:${junitVersion}"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+    testImplementation "org.mockito:mockito-core:${mockitoVersion}"
+    testImplementation "org.mockito:mockito-junit-jupiter:${mockitoVersion}"
+    testImplementation "org.testcontainers:testcontainers:${testcontainersVersion}"
+    testImplementation "org.testcontainers:elasticsearch:${testcontainersVersion}"
+    testImplementation "org.elasticsearch.client:elasticsearch-rest-client:${elasticsearchVersion}"
+    testImplementation "org.elasticsearch:elasticsearch:${elasticsearchVersion}"
+}
+
+test {
+    useJUnitPlatform()
+    testLogging {
+        events "passed", "skipped", "failed"
+        exceptionFormat = "full"
+    }
+}
+
+// Task to build the plugin ZIP for installation
+task buildPluginZip(type: Zip) {
+    archiveBaseName = 'elasticsearch-openfga-plugin'
+    archiveVersion = version
+
+    from jar
+    from configurations.runtimeClasspath
+    from('src/main/resources') {
+        include 'plugin-descriptor.properties'
+    }
+    from('src/main/plugin-metadata') {
+        include 'entitlement-policy.yaml'
+    }
+
+    into('/')
+}
+
+jar {
+    manifest {
+        attributes(
+            'Implementation-Title': 'Elasticsearch OpenFGA Authorization Plugin',
+            'Implementation-Version': version,
+            'Build-Date': new Date().format('yyyy-MM-dd HH:mm:ss')
+        )
+    }
+}
+
+// Build the plugin ZIP by default
+build.dependsOn buildPluginZip
