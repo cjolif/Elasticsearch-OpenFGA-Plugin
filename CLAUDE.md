@@ -61,5 +61,5 @@ Always use `--batch` flag when installing the plugin in Docker (no TTY for inter
 - Settings prefix: `openfga.*` (defined in `OpenFgaPluginSettings`)
 - Default index blacklist: `.kibana*`, `.elastic*`, `.security*`, `.monitoring*`, `.ml-*`, `.transform*`, `.async-search*`, `.apm*`
 - Missing user header on authorized indices returns `SecurityException`
-- Always fail-closed: when OpenFGA is unavailable, all documents are denied (no fail-open mode)
+- Always fail-closed: when OpenFGA is unavailable, requests on protected indices fail with an error (no fail-open mode); documents without a check result are filtered out
 - Tests use JUnit 5 + Mockito

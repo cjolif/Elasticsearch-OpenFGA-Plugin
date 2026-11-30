@@ -8,7 +8,7 @@ A plugin for Elasticsearch 9.x that provides document-level authorization using 
 - **Batch Authorization Checks**: Efficiently check multiple documents in parallel
 - **Configurable Index Filtering**: Whitelist/blacklist indices to control when authorization is applied
 - **Performance Optimized**: Minimal latency impact through batching and parallel execution
-- **Fail-Closed by Default**: When OpenFGA is unavailable, all documents are denied
+- **Fail-Closed by Default**: When OpenFGA is unavailable, requests on protected indices fail instead of returning unfiltered results
 - **Circuit Breaker**: Automatically detect and handle OpenFGA service failures
 
 ## Architecture
@@ -254,16 +254,20 @@ The plugin batches authorization checks for efficiency:
 
 ## Error Handling
 
-The plugin is **fail-closed**: when OpenFGA is unavailable, all documents are denied. This ensures no unauthorized data is ever leaked, even during outages.
+The plugin is **fail-closed**: it never returns documents it could not authorize.
+
+- **OpenFGA unavailable** (timeout, connection error, server error): search and get requests on protected indices fail with an error instead of returning unfiltered results. Indices excluded by the blacklist/whitelist are not affected.
+- **No answer for a single document** while the rest of the batch succeeds: that document is treated as unauthorized and filtered out.
 
 ### Circuit Breaker
 
-The plugin includes a circuit breaker to prevent cascading failures:
+The circuit breaker stops the plugin from waiting on an OpenFGA server that keeps failing.
 
-1. After N consecutive failures, the circuit opens
-2. Requests fail fast without calling OpenFGA
-3. After timeout period, the circuit attempts to close
-4. On success, the circuit closes fully
+> "Open" and "closed" follow the electrical meaning: an **open** circuit blocks calls to OpenFGA, a **closed** circuit lets them through. An open circuit does not open access to documents; it is the fast path of the fail-closed behavior above.
+
+1. After `failure_threshold` consecutive failures, the circuit opens.
+2. While it is open, requests on protected indices fail immediately with a circuit breaker error, without calling OpenFGA.
+3. Once `reset_timeout_ms` has elapsed since the last failure, the circuit closes again and calls to OpenFGA resume. It reopens after another `failure_threshold` consecutive failures.
 
 ## Monitoring
 
@@ -587,7 +591,7 @@ src/main/java/net/j/elasticsearch/openfga/
 - **Header Spoofing**: Use with reverse proxy that validates user identity
 - **Network Security**: Secure communication with OpenFGA (use HTTPS)
 - **API Token**: Store API tokens securely, use `Filtered` setting property
-- **Fail-Closed**: The plugin always denies access when OpenFGA is unavailable — no data leaks during outages
+- **Fail-Closed**: Requests fail rather than return unauthorized documents when OpenFGA is unavailable — no data leaks during outages
 
 ## License
 
